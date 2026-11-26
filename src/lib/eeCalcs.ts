@@ -125,7 +125,12 @@ export const CURRICULUM = [
       { to: '/kmap', title: 'Karnaugh maps', blurb: 'מפות קרנו — minimize SOP/POS' },
       { to: '/mccluskey', title: 'Quine–McCluskey', blurb: 'טבלאות מקלקסקי — tabular PI chart' },
       { to: '/boolean', title: 'Truth tables', blurb: 'Canonical SOP / POS' },
-      { to: '/logic', title: 'Logic lab', blurb: 'ANSI gates + wire + run' },
+      { to: '/logic', title: 'Logic lab', blurb: 'Gates, adders, MUX, wire + run' },
+      {
+        to: '/adders',
+        title: 'Adders / subtractors',
+        blurb: 'Half/full + chain 2/4/8-bit',
+      },
       { to: '/seq', title: 'Flip-flops', blurb: 'SR, JK, D, T sequential' },
     ],
   },

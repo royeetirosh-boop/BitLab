@@ -1,8 +1,8 @@
-/** Karnaugh map + Quine–McCluskey minimization (2–4 variables). */
+/** Karnaugh map + Quine–McCluskey minimization (2–5 variables). */
 
 export type CellVal = 0 | 1 | 'X'
-export type VarCount = 2 | 3 | 4
-/** Quine–McCluskey also supports 5 vars (where K-maps get painful). */
+export type VarCount = 2 | 3 | 4 | 5
+/** Quine–McCluskey var count (same range as K-map). */
 export type QMVarCount = 2 | 3 | 4 | 5
 
 export const VAR_NAMES = ['A', 'B', 'C', 'D', 'E'] as const
@@ -19,7 +19,7 @@ export function bitsOf(n: number, width: number): string {
   return n.toString(2).padStart(width, '0')
 }
 
-/** Map layout: rows = MSBs, cols = LSBs (classic). */
+/** Map layout: rows = MSBs, cols = LSBs (classic). 5-var = 4×8 (AB × CDE). */
 export function kmapAxes(vars: VarCount): {
   rowVars: string[]
   colVars: string[]
@@ -32,14 +32,18 @@ export function kmapAxes(vars: VarCount): {
   if (vars === 3) {
     return { rowVars: ['A'], colVars: ['B', 'C'], rows: grayCode(1), cols: grayCode(2) }
   }
-  return { rowVars: ['A', 'B'], colVars: ['C', 'D'], rows: grayCode(2), cols: grayCode(2) }
+  if (vars === 4) {
+    return { rowVars: ['A', 'B'], colVars: ['C', 'D'], rows: grayCode(2), cols: grayCode(2) }
+  }
+  return { rowVars: ['A', 'B'], colVars: ['C', 'D', 'E'], rows: grayCode(2), cols: grayCode(3) }
 }
 
 /** Minterm index from row/col gray values */
 export function cellMinterm(vars: VarCount, rowGray: number, colGray: number): number {
   if (vars === 2) return (rowGray << 1) | colGray
   if (vars === 3) return (rowGray << 2) | colGray
-  return (rowGray << 2) | colGray
+  if (vars === 4) return (rowGray << 2) | colGray
+  return (rowGray << 3) | colGray
 }
 
 export function emptyMap(vars: VarCount): CellVal[] {

@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { AddersPage } from './pages/AddersPage'
 import { BooleanPage } from './pages/BooleanPage'
 import { CircuitLabPage } from './pages/CircuitLabPage'
 import { ConvertPage } from './pages/ConvertPage'
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="mccluskey" element={<McCluskeyPage />} />
           <Route path="boolean" element={<BooleanPage />} />
           <Route path="logic" element={<LogicLabPage />} />
+          <Route path="adders" element={<AddersPage />} />
           <Route path="seq" element={<FlipFlopPage />} />
           <Route path="circuits" element={<CircuitLabPage />} />
           <Route path="tools" element={<ToolkitPage />} />

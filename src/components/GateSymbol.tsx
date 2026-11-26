@@ -1,8 +1,14 @@
-import type { GateType } from '../lib/logicSim'
+import { inputCount, inputLabels, outputCount, outputLabels, type GateType } from '../lib/logicSim'
+
+const MSI: GateType[] = ['HALF', 'FULL', 'HALF_SUB', 'FULL_SUB', 'MUX2', 'DEMUX2', 'CMP']
 
 export function gateSize(type: GateType): { w: number; h: number } {
   if (type === 'IN' || type === 'OUT' || type === 'CLK') return { w: 76, h: 68 }
-  if (type === 'NOT') return { w: 104, h: 68 }
+  if (type === 'NOT' || type === 'BUF') return { w: 104, h: 68 }
+  if (MSI.includes(type)) {
+    const pins = Math.max(inputCount(type), outputCount(type))
+    return { w: 132, h: 28 + pins * 28 }
+  }
   return { w: 128, h: 78 }
 }
 
@@ -19,8 +25,16 @@ export function gatePortPos(
   if (type === 'OUT') {
     return { x: 4, y: h / 2 }
   }
-  if (type === 'NOT') {
+  if (type === 'NOT' || type === 'BUF') {
     return kind === 'out' ? { x: w - 4, y: h / 2 } : { x: 4, y: h / 2 }
+  }
+  if (MSI.includes(type)) {
+    const n = kind === 'in' ? inputCount(type) : outputCount(type)
+    const slot = (port + 1) / (n + 1)
+    return {
+      x: kind === 'out' ? w - 4 : 4,
+      y: h * slot,
+    }
   }
   if (kind === 'out') return { x: w - 4, y: h / 2 }
   return { x: 4, y: port === 0 ? h * 0.33 : h * 0.67 }
@@ -35,8 +49,8 @@ type Props = {
 }
 
 /**
- * Traditional ANSI/IEEE distinctive shapes:
- * AND = D, OR = pointed shield, XOR = OR + extra arc, NOT = triangle, * = bubble.
+ * Traditional ANSI/IEEE distinctive shapes for gates;
+ * rectangular MSI blocks for adders / mux / comparator.
  */
 export function GateSymbol({ type, live, selected, label, mini }: Props) {
   const stroke = selected ? '#3ecf9a' : live ? '#d4894a' : '#e8efe9'
@@ -90,7 +104,7 @@ export function GateSymbol({ type, live, selected, label, mini }: Props) {
     )
   }
 
-  if (type === 'NOT') {
+  if (type === 'NOT' || type === 'BUF') {
     return (
       <svg viewBox="0 0 104 68" width={mini ? 52 : 104} height={mini ? 36 : 68} aria-hidden>
         <line x1="4" y1="34" x2="20" y2="34" stroke={stroke} strokeWidth={sw} />
@@ -101,13 +115,108 @@ export function GateSymbol({ type, live, selected, label, mini }: Props) {
           strokeWidth={sw}
           strokeLinejoin="round"
         />
-        <circle cx="80" cy="34" r="6" fill={fill} stroke={stroke} strokeWidth={sw} />
-        <line x1="86" y1="34" x2="100" y2="34" stroke={stroke} strokeWidth={sw} />
+        {type === 'NOT' ? (
+          <>
+            <circle cx="80" cy="34" r="6" fill={fill} stroke={stroke} strokeWidth={sw} />
+            <line x1="86" y1="34" x2="100" y2="34" stroke={stroke} strokeWidth={sw} />
+          </>
+        ) : (
+          <line x1="72" y1="34" x2="100" y2="34" stroke={stroke} strokeWidth={sw} />
+        )}
         {!mini && (
           <text x="48" y="66" textAnchor="middle" fill="#8aa397" fontSize="9" fontFamily="IBM Plex Mono, monospace">
-            NOT
+            {type}
           </text>
         )}
+      </svg>
+    )
+  }
+
+  if (MSI.includes(type)) {
+    const size = gateSize(type)
+    const ins = inputLabels(type)
+    const outs = outputLabels(type)
+    const title =
+      type === 'HALF'
+        ? '½ ADD'
+        : type === 'FULL'
+          ? 'FULL ADD'
+          : type === 'HALF_SUB'
+            ? '½ SUB'
+            : type === 'FULL_SUB'
+              ? 'FULL SUB'
+              : type === 'MUX2'
+                ? 'MUX 2:1'
+                : type === 'DEMUX2'
+                  ? 'DEMUX'
+                  : 'CMP'
+    return (
+      <svg
+        viewBox={`0 0 ${size.w} ${size.h}`}
+        width={mini ? size.w * 0.55 : size.w}
+        height={mini ? size.h * 0.55 : size.h}
+        aria-hidden
+      >
+        <rect
+          x="18"
+          y="6"
+          width={size.w - 36}
+          height={size.h - 12}
+          rx="8"
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+        />
+        <text
+          x={size.w / 2}
+          y={mini ? 22 : 20}
+          textAnchor="middle"
+          fill={stroke}
+          fontSize={mini ? 9 : 11}
+          fontFamily="IBM Plex Mono, monospace"
+          fontWeight="700"
+        >
+          {title}
+        </text>
+        {ins.map((name, i) => {
+          const y = (size.h * (i + 1)) / (ins.length + 1)
+          return (
+            <g key={`in-${name}`}>
+              <line x1="2" y1={y} x2="18" y2={y} stroke={stroke} strokeWidth={sw} />
+              {!mini && (
+                <text
+                  x="24"
+                  y={y + 3}
+                  fill="#8aa397"
+                  fontSize="9"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  {name}
+                </text>
+              )}
+            </g>
+          )
+        })}
+        {outs.map((name, i) => {
+          const y = (size.h * (i + 1)) / (outs.length + 1)
+          return (
+            <g key={`out-${name}`}>
+              <line x1={size.w - 18} y1={y} x2={size.w - 2} y2={y} stroke={stroke} strokeWidth={sw} />
+              {!mini && (
+                <text
+                  x={size.w - 24}
+                  y={y + 3}
+                  textAnchor="end"
+                  fill="#8aa397"
+                  fontSize="9"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  {name}
+                </text>
+              )}
+            </g>
+          )
+        })}
       </svg>
     )
   }

@@ -35,8 +35,9 @@ export function HomePage() {
         <h2 className="step-title">What’s covered vs still growing</h2>
         <p className="explain">
           <strong style={{ color: 'var(--teal)' }}>Ready now:</strong> digital (bases, BCD +6, K-maps,
-          truth tables, gate lab, flip-flops), DC circuit studio with traditional symbols, resistor
-          color code, Ohm/power, series RLC phasors, formula sheet.
+          truth tables, gate lab with adders/subtractors + MUX, chainable Add/Sub trainer, flip-flops),
+          DC circuit studio with traditional symbols, resistor color code, Ohm/power, series RLC
+          phasors, formula sheet.
         </p>
         <p className="explain">
           <strong style={{ color: 'var(--copper)' }}>Natural next labs:</strong> counters/FSM builder,

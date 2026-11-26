@@ -275,11 +275,11 @@ export function McCluskeyPage() {
           <div className="alu-block">
             <h4>Compare</h4>
             <p className="hint" style={{ margin: 0 }}>
-              For ≤4 variables, solve the same minterms on the{' '}
+              Solve the same minterms on the{' '}
               <Link to="/kmap" style={{ color: 'var(--copper)' }}>
                 K-map
               </Link>{' '}
-              — answers should match.
+              (2–5 vars) — answers should match.
             </p>
           </div>
         </div>

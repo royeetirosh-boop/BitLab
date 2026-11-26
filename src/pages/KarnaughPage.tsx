@@ -74,6 +74,7 @@ export function KarnaughPage() {
               <option value={2}>2 — A B</option>
               <option value={3}>3 — A B C</option>
               <option value={4}>4 — A B C D</option>
+              <option value={5}>5 — A B C D E (4×8)</option>
             </select>
           </div>
           <label className="hint" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -95,11 +96,14 @@ export function KarnaughPage() {
 
       <div className="lesson-layout" style={{ marginTop: '1rem' }}>
         <div className="panel">
-          <div className="kmap-wrap">
+          <div className={`kmap-wrap${vars === 5 ? ' vars-5' : ''}`}>
             <div className="kmap-label top">
               {axes.colVars.join('')} →
             </div>
-            <div className="kmap-grid" style={{ gridTemplateColumns: `auto repeat(${axes.cols.length}, 1fr)` }}>
+            <div
+              className="kmap-grid"
+              style={{ gridTemplateColumns: `auto repeat(${axes.cols.length}, 1fr)` }}
+            >
               <div className="kmap-corner">
                 <span>{axes.rowVars.join('')}</span>
                 <span>╲</span>

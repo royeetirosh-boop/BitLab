@@ -31,10 +31,11 @@ App ID: `com.bitlab.ee`
 
 - **Convert** — decimal, binary, BCD, Gray, hex, octal
 - **Lesson** — animated any→any conversions + BCD +6
-- **K-map** — מפות קרנו (2–4 var) with don’t cares + minimized SOP/POS
+- **K-map** — מפות קרנו (2–5 var) with don’t cares + minimized SOP/POS
 - **McCluskey** — Quine–McCluskey tables (2–5 var) + prime-implicant chart
 - **Boolean** — truth tables → canonical & minimized forms
-- **Logic Lab** — ANSI gates, wire tool, run propagation
+- **Logic Lab** — ANSI gates, half/full adders & subtractors, MUX/DEMUX/CMP, chain presets
+- **Add/Sub** — half/full adder & subtractor trainer + 2/4/8-bit ripple chain
 - **Seq** — SR / JK / D / T flip-flops
 - **Circuits** — traditional schematic symbols, wire + run
 - **Tools** — resistor color code, Ohm/power, series RLC phasors, SI prefixes, formula sheet

@@ -8,6 +8,7 @@ const links = [
   { to: '/mccluskey', label: 'McCluskey' },
   { to: '/boolean', label: 'Boolean' },
   { to: '/logic', label: 'Logic' },
+  { to: '/adders', label: 'Add/Sub' },
   { to: '/seq', label: 'Seq' },
   { to: '/circuits', label: 'Circuits' },
   { to: '/tools', label: 'Tools' },

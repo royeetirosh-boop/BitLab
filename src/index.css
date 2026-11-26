@@ -511,9 +511,14 @@ button {
 
 .lab-shell {
   display: grid;
-  grid-template-columns: 200px 1fr 230px;
+  grid-template-columns: 220px 1fr 230px;
   gap: 0.85rem;
   min-height: 70vh;
+}
+
+.palette {
+  max-height: 70vh;
+  overflow: auto;
 }
 
 @media (max-width: 960px) {
@@ -710,6 +715,35 @@ input[type='range'] {
   accent-color: var(--teal);
 }
 
+.chain-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.chain-stage {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 72px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--bg0);
+}
+
+.chain-arrow {
+  position: absolute;
+  right: -0.35rem;
+  top: 50%;
+  transform: translate(100%, -50%);
+  color: var(--copper);
+  font-size: 0.7rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .kmap-wrap {
   display: grid;
   gap: 0.5rem;
@@ -777,6 +811,29 @@ input[type='range'] {
 
 .kmap-cell:hover {
   border-color: var(--teal);
+}
+
+.kmap-wrap.vars-5 {
+  overflow-x: auto;
+}
+
+.kmap-wrap.vars-5 .kmap-grid {
+  min-width: 640px;
+  gap: 0.25rem;
+}
+
+.kmap-wrap.vars-5 .kmap-cell {
+  min-height: 48px;
+  border-radius: 8px;
+}
+
+.kmap-wrap.vars-5 .kmap-cell strong {
+  font-size: 1rem;
+}
+
+.kmap-wrap.vars-5 .kmap-head {
+  font-size: 0.7rem;
+  padding: 0.25rem;
 }
 
 .ee-table {
