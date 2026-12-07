@@ -10,6 +10,7 @@ import { KarnaughPage } from './pages/KarnaughPage'
 import { LessonPage } from './pages/LessonPage'
 import { LogicLabPage } from './pages/LogicLabPage'
 import { McCluskeyPage } from './pages/McCluskeyPage'
+import { ProgLogicPage } from './pages/ProgLogicPage'
 import { ToolkitPage } from './pages/ToolkitPage'
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="mccluskey" element={<McCluskeyPage />} />
           <Route path="boolean" element={<BooleanPage />} />
           <Route path="logic" element={<LogicLabPage />} />
+          <Route path="prog" element={<ProgLogicPage />} />
           <Route path="adders" element={<AddersPage />} />
           <Route path="seq" element={<FlipFlopPage />} />
           <Route path="circuits" element={<CircuitLabPage />} />

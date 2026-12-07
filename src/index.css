@@ -715,6 +715,25 @@ input[type='range'] {
   accent-color: var(--teal);
 }
 
+.sim-explain .explain-log {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text, #e8efe9);
+  background: var(--bg0);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+}
+
+.prog-editor {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--stroke);
+}
+
 .chain-flow {
   display: flex;
   flex-wrap: wrap;

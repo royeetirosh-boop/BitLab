@@ -34,7 +34,8 @@ App ID: `com.bitlab.ee`
 - **K-map** — מפות קרנו (2–5 var) with don’t cares + minimized SOP/POS
 - **McCluskey** — Quine–McCluskey tables (2–5 var) + prime-implicant chart
 - **Boolean** — truth tables → canonical & minimized forms
-- **Logic Lab** — ANSI gates, half/full adders & subtractors, MUX/DEMUX/CMP, chain presets
+- **Logic Lab** — gates, adders/subs, ROM/PROM/PLA/PAL/LUT, timed delay + stage explanations
+- **ROM/PLA** — programmable-logic trainer (ROM vs PROM vs PLA vs PAL vs LUT)
 - **Add/Sub** — half/full adder & subtractor trainer + 2/4/8-bit ripple chain
 - **Seq** — SR / JK / D / T flip-flops
 - **Circuits** — traditional schematic symbols, wire + run

@@ -1,6 +1,19 @@
 import { inputCount, inputLabels, outputCount, outputLabels, type GateType } from '../lib/logicSim'
 
-const MSI: GateType[] = ['HALF', 'FULL', 'HALF_SUB', 'FULL_SUB', 'MUX2', 'DEMUX2', 'CMP']
+const MSI: GateType[] = [
+  'HALF',
+  'FULL',
+  'HALF_SUB',
+  'FULL_SUB',
+  'MUX2',
+  'DEMUX2',
+  'CMP',
+  'ROM',
+  'PROM',
+  'PLA',
+  'PAL',
+  'LUT2',
+]
 
 export function gateSize(type: GateType): { w: number; h: number } {
   if (type === 'IN' || type === 'OUT' || type === 'CLK') return { w: 76, h: 68 }
@@ -136,20 +149,21 @@ export function GateSymbol({ type, live, selected, label, mini }: Props) {
     const size = gateSize(type)
     const ins = inputLabels(type)
     const outs = outputLabels(type)
-    const title =
-      type === 'HALF'
-        ? '½ ADD'
-        : type === 'FULL'
-          ? 'FULL ADD'
-          : type === 'HALF_SUB'
-            ? '½ SUB'
-            : type === 'FULL_SUB'
-              ? 'FULL SUB'
-              : type === 'MUX2'
-                ? 'MUX 2:1'
-                : type === 'DEMUX2'
-                  ? 'DEMUX'
-                  : 'CMP'
+    const titleMap: Partial<Record<GateType, string>> = {
+      HALF: '½ ADD',
+      FULL: 'FULL ADD',
+      HALF_SUB: '½ SUB',
+      FULL_SUB: 'FULL SUB',
+      MUX2: 'MUX 2:1',
+      DEMUX2: 'DEMUX',
+      CMP: 'CMP',
+      ROM: 'ROM',
+      PROM: 'PROM',
+      PLA: 'PLA',
+      PAL: 'PAL',
+      LUT2: 'LUT2',
+    }
+    const title = titleMap[type] ?? type
     return (
       <svg
         viewBox={`0 0 ${size.w} ${size.h}`}

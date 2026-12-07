@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { GateSymbol, gatePortPos, gateSize } from '../components/GateSymbol'
+import { defaultProgram, termLabel } from '../lib/progLogic'
 import {
   GATE_META,
   PALETTE_GROUPS,
+  buildSimStages,
+  ensureProgram,
+  gateDelayNs,
   inputCount,
   inputLabels,
+  isProgType,
   outKey,
   outputCount,
   outputLabels,
@@ -31,6 +36,72 @@ type Preset = {
 
 const PRESETS: Preset[] = [
   {
+    id: 'rom-demo',
+    label: 'ROM lookup',
+    nodes: [
+      { id: 'a1', type: 'IN', x: 24, y: 50, value: true, label: 'A1' },
+      { id: 'a0', type: 'IN', x: 24, y: 140, value: false, label: 'A0' },
+      { id: 'rom', type: 'ROM', x: 180, y: 70, program: defaultProgram('ROM') },
+      { id: 'd0', type: 'OUT', x: 380, y: 50, label: 'D0' },
+      { id: 'd1', type: 'OUT', x: 380, y: 150, label: 'D1' },
+    ],
+    wires: [
+      { id: 'w1', fromId: 'a1', fromPort: 0, toId: 'rom', toPort: 0 },
+      { id: 'w2', fromId: 'a0', fromPort: 0, toId: 'rom', toPort: 1 },
+      { id: 'w3', fromId: 'rom', fromPort: 0, toId: 'd0', toPort: 0 },
+      { id: 'w4', fromId: 'rom', fromPort: 1, toId: 'd1', toPort: 0 },
+    ],
+  },
+  {
+    id: 'pla-xor',
+    label: 'PLA → XOR+AND',
+    nodes: [
+      { id: 'a', type: 'IN', x: 24, y: 50, value: true, label: 'A' },
+      { id: 'b', type: 'IN', x: 24, y: 140, value: true, label: 'B' },
+      { id: 'pla', type: 'PLA', x: 180, y: 70, program: defaultProgram('PLA') },
+      { id: 'y0', type: 'OUT', x: 380, y: 50, label: 'Y0' },
+      { id: 'y1', type: 'OUT', x: 380, y: 150, label: 'Y1' },
+    ],
+    wires: [
+      { id: 'w1', fromId: 'a', fromPort: 0, toId: 'pla', toPort: 0 },
+      { id: 'w2', fromId: 'b', fromPort: 0, toId: 'pla', toPort: 1 },
+      { id: 'w3', fromId: 'pla', fromPort: 0, toId: 'y0', toPort: 0 },
+      { id: 'w4', fromId: 'pla', fromPort: 1, toId: 'y1', toPort: 0 },
+    ],
+  },
+  {
+    id: 'pal-demo',
+    label: 'PAL fixed-OR',
+    nodes: [
+      { id: 'a', type: 'IN', x: 24, y: 50, value: false, label: 'A' },
+      { id: 'b', type: 'IN', x: 24, y: 140, value: true, label: 'B' },
+      { id: 'pal', type: 'PAL', x: 180, y: 70, program: defaultProgram('PAL') },
+      { id: 'y0', type: 'OUT', x: 380, y: 50, label: 'Y0' },
+      { id: 'y1', type: 'OUT', x: 380, y: 150, label: 'Y1' },
+    ],
+    wires: [
+      { id: 'w1', fromId: 'a', fromPort: 0, toId: 'pal', toPort: 0 },
+      { id: 'w2', fromId: 'b', fromPort: 0, toId: 'pal', toPort: 1 },
+      { id: 'w3', fromId: 'pal', fromPort: 0, toId: 'y0', toPort: 0 },
+      { id: 'w4', fromId: 'pal', fromPort: 1, toId: 'y1', toPort: 0 },
+    ],
+  },
+  {
+    id: 'lut-xor',
+    label: 'LUT2 XOR',
+    nodes: [
+      { id: 'a', type: 'IN', x: 24, y: 60, value: true, label: 'A' },
+      { id: 'b', type: 'IN', x: 24, y: 150, value: false, label: 'B' },
+      { id: 'lut', type: 'LUT2', x: 180, y: 80, program: defaultProgram('LUT2') },
+      { id: 'y', type: 'OUT', x: 380, y: 100, label: 'Y' },
+    ],
+    wires: [
+      { id: 'w1', fromId: 'a', fromPort: 0, toId: 'lut', toPort: 0 },
+      { id: 'w2', fromId: 'b', fromPort: 0, toId: 'lut', toPort: 1 },
+      { id: 'w3', fromId: 'lut', fromPort: 0, toId: 'y', toPort: 0 },
+    ],
+  },
+  {
     id: 'half-block',
     label: 'Half adder block',
     nodes: [
@@ -45,135 +116,6 @@ const PRESETS: Preset[] = [
       { id: 'w2', fromId: 'n_in2', fromPort: 0, toId: 'n_ha', toPort: 1 },
       { id: 'w3', fromId: 'n_ha', fromPort: 0, toId: 'n_sum', toPort: 0 },
       { id: 'w4', fromId: 'n_ha', fromPort: 1, toId: 'n_c', toPort: 0 },
-    ],
-  },
-  {
-    id: 'full-block',
-    label: 'Full adder block',
-    nodes: [
-      { id: 'n_in1', type: 'IN', x: 20, y: 40, value: true, label: 'A' },
-      { id: 'n_in2', type: 'IN', x: 20, y: 120, value: true, label: 'B' },
-      { id: 'n_in3', type: 'IN', x: 20, y: 200, value: false, label: 'Cin' },
-      { id: 'n_fa', type: 'FULL', x: 170, y: 80 },
-      { id: 'n_sum', type: 'OUT', x: 380, y: 70, label: 'Sum' },
-      { id: 'n_c', type: 'OUT', x: 380, y: 180, label: 'Cout' },
-    ],
-    wires: [
-      { id: 'w1', fromId: 'n_in1', fromPort: 0, toId: 'n_fa', toPort: 0 },
-      { id: 'w2', fromId: 'n_in2', fromPort: 0, toId: 'n_fa', toPort: 1 },
-      { id: 'w3', fromId: 'n_in3', fromPort: 0, toId: 'n_fa', toPort: 2 },
-      { id: 'w4', fromId: 'n_fa', fromPort: 0, toId: 'n_sum', toPort: 0 },
-      { id: 'w5', fromId: 'n_fa', fromPort: 1, toId: 'n_c', toPort: 0 },
-    ],
-  },
-  {
-    id: 'half-gates',
-    label: 'Half adder from gates',
-    nodes: [
-      { id: 'n_in1', type: 'IN', x: 20, y: 50, value: true, label: 'A' },
-      { id: 'n_in2', type: 'IN', x: 20, y: 180, value: true, label: 'B' },
-      { id: 'n_xor', type: 'XOR', x: 180, y: 40 },
-      { id: 'n_and', type: 'AND', x: 180, y: 160 },
-      { id: 'n_sum', type: 'OUT', x: 380, y: 50, label: 'Sum' },
-      { id: 'n_c', type: 'OUT', x: 380, y: 170, label: 'C' },
-    ],
-    wires: [
-      { id: 'w1', fromId: 'n_in1', fromPort: 0, toId: 'n_xor', toPort: 0 },
-      { id: 'w2', fromId: 'n_in2', fromPort: 0, toId: 'n_xor', toPort: 1 },
-      { id: 'w3', fromId: 'n_in1', fromPort: 0, toId: 'n_and', toPort: 0 },
-      { id: 'w4', fromId: 'n_in2', fromPort: 0, toId: 'n_and', toPort: 1 },
-      { id: 'w5', fromId: 'n_xor', fromPort: 0, toId: 'n_sum', toPort: 0 },
-      { id: 'w6', fromId: 'n_and', fromPort: 0, toId: 'n_c', toPort: 0 },
-    ],
-  },
-  {
-    id: 'half-sub',
-    label: 'Half subtractor',
-    nodes: [
-      { id: 'n_in1', type: 'IN', x: 24, y: 60, value: false, label: 'A' },
-      { id: 'n_in2', type: 'IN', x: 24, y: 150, value: true, label: 'B' },
-      { id: 'n_hs', type: 'HALF_SUB', x: 180, y: 80 },
-      { id: 'n_d', type: 'OUT', x: 380, y: 60, label: 'Diff' },
-      { id: 'n_b', type: 'OUT', x: 380, y: 160, label: 'Br' },
-    ],
-    wires: [
-      { id: 'w1', fromId: 'n_in1', fromPort: 0, toId: 'n_hs', toPort: 0 },
-      { id: 'w2', fromId: 'n_in2', fromPort: 0, toId: 'n_hs', toPort: 1 },
-      { id: 'w3', fromId: 'n_hs', fromPort: 0, toId: 'n_d', toPort: 0 },
-      { id: 'w4', fromId: 'n_hs', fromPort: 1, toId: 'n_b', toPort: 0 },
-    ],
-  },
-  {
-    id: 'full-sub',
-    label: 'Full subtractor',
-    nodes: [
-      { id: 'n_in1', type: 'IN', x: 20, y: 40, value: true, label: 'A' },
-      { id: 'n_in2', type: 'IN', x: 20, y: 120, value: true, label: 'B' },
-      { id: 'n_in3', type: 'IN', x: 20, y: 200, value: true, label: 'Bin' },
-      { id: 'n_fs', type: 'FULL_SUB', x: 170, y: 80 },
-      { id: 'n_d', type: 'OUT', x: 380, y: 70, label: 'Diff' },
-      { id: 'n_b', type: 'OUT', x: 380, y: 180, label: 'Bout' },
-    ],
-    wires: [
-      { id: 'w1', fromId: 'n_in1', fromPort: 0, toId: 'n_fs', toPort: 0 },
-      { id: 'w2', fromId: 'n_in2', fromPort: 0, toId: 'n_fs', toPort: 1 },
-      { id: 'w3', fromId: 'n_in3', fromPort: 0, toId: 'n_fs', toPort: 2 },
-      { id: 'w4', fromId: 'n_fs', fromPort: 0, toId: 'n_d', toPort: 0 },
-      { id: 'w5', fromId: 'n_fs', fromPort: 1, toId: 'n_b', toPort: 0 },
-    ],
-  },
-  {
-    id: 'chain-add2',
-    label: 'Chain 2× full adder',
-    nodes: [
-      { id: 'a0', type: 'IN', x: 16, y: 20, value: true, label: 'A0' },
-      { id: 'b0', type: 'IN', x: 16, y: 90, value: true, label: 'B0' },
-      { id: 'cin0', type: 'IN', x: 16, y: 160, value: false, label: 'Cin' },
-      { id: 'a1', type: 'IN', x: 16, y: 250, value: true, label: 'A1' },
-      { id: 'b1', type: 'IN', x: 16, y: 320, value: false, label: 'B1' },
-      { id: 'fa0', type: 'FULL', x: 160, y: 50 },
-      { id: 'fa1', type: 'FULL', x: 160, y: 250 },
-      { id: 's0', type: 'OUT', x: 360, y: 40, label: 'S0' },
-      { id: 's1', type: 'OUT', x: 360, y: 240, label: 'S1' },
-      { id: 'cout', type: 'OUT', x: 360, y: 330, label: 'Cout' },
-    ],
-    wires: [
-      { id: 'w1', fromId: 'a0', fromPort: 0, toId: 'fa0', toPort: 0 },
-      { id: 'w2', fromId: 'b0', fromPort: 0, toId: 'fa0', toPort: 1 },
-      { id: 'w2b', fromId: 'cin0', fromPort: 0, toId: 'fa0', toPort: 2 },
-      { id: 'w3', fromId: 'fa0', fromPort: 0, toId: 's0', toPort: 0 },
-      { id: 'w4', fromId: 'fa0', fromPort: 1, toId: 'fa1', toPort: 2 },
-      { id: 'w5', fromId: 'a1', fromPort: 0, toId: 'fa1', toPort: 0 },
-      { id: 'w6', fromId: 'b1', fromPort: 0, toId: 'fa1', toPort: 1 },
-      { id: 'w7', fromId: 'fa1', fromPort: 0, toId: 's1', toPort: 0 },
-      { id: 'w8', fromId: 'fa1', fromPort: 1, toId: 'cout', toPort: 0 },
-    ],
-  },
-  {
-    id: 'chain-sub2',
-    label: 'Chain 2× full sub',
-    nodes: [
-      { id: 'a0', type: 'IN', x: 16, y: 20, value: false, label: 'A0' },
-      { id: 'b0', type: 'IN', x: 16, y: 90, value: true, label: 'B0' },
-      { id: 'bin0', type: 'IN', x: 16, y: 160, value: false, label: 'Bin' },
-      { id: 'a1', type: 'IN', x: 16, y: 250, value: true, label: 'A1' },
-      { id: 'b1', type: 'IN', x: 16, y: 320, value: false, label: 'B1' },
-      { id: 'fs0', type: 'FULL_SUB', x: 160, y: 50 },
-      { id: 'fs1', type: 'FULL_SUB', x: 160, y: 250 },
-      { id: 'd0', type: 'OUT', x: 360, y: 40, label: 'D0' },
-      { id: 'd1', type: 'OUT', x: 360, y: 240, label: 'D1' },
-      { id: 'bout', type: 'OUT', x: 360, y: 330, label: 'Bout' },
-    ],
-    wires: [
-      { id: 'w1', fromId: 'a0', fromPort: 0, toId: 'fs0', toPort: 0 },
-      { id: 'w2', fromId: 'b0', fromPort: 0, toId: 'fs0', toPort: 1 },
-      { id: 'w2b', fromId: 'bin0', fromPort: 0, toId: 'fs0', toPort: 2 },
-      { id: 'w3', fromId: 'fs0', fromPort: 0, toId: 'd0', toPort: 0 },
-      { id: 'w4', fromId: 'fs0', fromPort: 1, toId: 'fs1', toPort: 2 },
-      { id: 'w5', fromId: 'a1', fromPort: 0, toId: 'fs1', toPort: 0 },
-      { id: 'w6', fromId: 'b1', fromPort: 0, toId: 'fs1', toPort: 1 },
-      { id: 'w7', fromId: 'fs1', fromPort: 0, toId: 'd1', toPort: 0 },
-      { id: 'w8', fromId: 'fs1', fromPort: 1, toId: 'bout', toPort: 0 },
     ],
   },
   {
@@ -195,39 +137,6 @@ const PRESETS: Preset[] = [
   },
 ]
 
-/** Topological-ish layers from inputs for run animation. */
-function propagationOrder(nodes: LogicNode[], wires: LogicWire[]): string[][] {
-  const outs: Record<string, string[]> = {}
-  for (const n of nodes) outs[n.id] = []
-  for (const w of wires) {
-    outs[w.fromId] = outs[w.fromId] ?? []
-    outs[w.fromId].push(w.toId)
-  }
-  const layers: string[][] = []
-  let frontier = nodes.filter((n) => n.type === 'IN' || n.type === 'CLK').map((n) => n.id)
-  const seen = new Set<string>()
-  while (frontier.length) {
-    layers.push(frontier)
-    frontier.forEach((id) => seen.add(id))
-    const next: string[] = []
-    for (const id of frontier) {
-      for (const to of outs[id] ?? []) {
-        if (seen.has(to)) continue
-        const preds = wires.filter((w) => w.toId === to).map((w) => w.fromId)
-        if (preds.every((p) => seen.has(p))) next.push(to)
-      }
-    }
-    frontier = [...new Set(next)]
-  }
-  for (const n of nodes) {
-    if (!seen.has(n.id)) {
-      layers.push([n.id])
-      seen.add(n.id)
-    }
-  }
-  return layers
-}
-
 export function LogicLabPage() {
   const [nodes, setNodes] = useState<LogicNode[]>(PRESETS[0].nodes)
   const [wires, setWires] = useState<LogicWire[]>(PRESETS[0].wires)
@@ -236,15 +145,16 @@ export function LogicLabPage() {
   const [pending, setPending] = useState<{ fromId: string; fromPort: number } | null>(null)
   const [drag, setDrag] = useState<{ id: string; ox: number; oy: number } | null>(null)
   const [running, setRunning] = useState(false)
-  const [runLayer, setRunLayer] = useState(-1)
-  const [delayMs, setDelayMs] = useState(500)
+  const [runStage, setRunStage] = useState(-1)
+  const [delayMs, setDelayMs] = useState(700)
 
   const values = useMemo(() => simulate(nodes, wires), [nodes, wires])
-  const layers = useMemo(() => propagationOrder(nodes, wires), [nodes, wires])
+  const stages = useMemo(() => buildSimStages(nodes, wires), [nodes, wires])
   const activeIds = useMemo(() => {
-    if (!running || runLayer < 0) return new Set<string>()
-    return new Set(layers.slice(0, runLayer + 1).flat())
-  }, [running, runLayer, layers])
+    if (!running || runStage < 0) return new Set<string>()
+    return new Set(stages.slice(0, runStage + 1).flatMap((s) => s.nodeIds))
+  }, [running, runStage, stages])
+  const currentStage = running && runStage >= 0 ? stages[runStage] : null
 
   const hasClk = nodes.some((n) => n.type === 'CLK')
   useEffect(() => {
@@ -257,24 +167,24 @@ export function LogicLabPage() {
 
   useEffect(() => {
     if (!running) return
-    if (runLayer >= layers.length - 1) {
+    if (runStage >= stages.length - 1) {
       const t = window.setTimeout(() => {
-        setRunLayer(-1)
+        setRunStage(-1)
         setRunning(false)
       }, delayMs)
       return () => window.clearTimeout(t)
     }
-    const t = window.setTimeout(() => setRunLayer((l) => l + 1), delayMs)
+    const t = window.setTimeout(() => setRunStage((l) => l + 1), delayMs)
     return () => window.clearTimeout(t)
-  }, [running, runLayer, layers.length, delayMs])
+  }, [running, runStage, stages.length, delayMs])
 
   const loadPreset = (preset: Preset) => {
-    setNodes(preset.nodes.map((n) => ({ ...n })))
+    setNodes(preset.nodes.map((n) => ({ ...n, program: n.program ? { ...n.program } : n.program })))
     setWires(preset.wires.map((w) => ({ ...w })))
     setSelected(null)
     setPending(null)
     setRunning(false)
-    setRunLayer(-1)
+    setRunStage(-1)
     idSeq = 100
   }
 
@@ -289,6 +199,7 @@ export function LogicLabPage() {
         y: 50 + (prev.length % 4) * 36,
         value: type === 'IN' || type === 'CLK' ? false : undefined,
         label: type === 'IN' ? `IN${prev.filter((p) => p.type === 'IN').length + 1}` : undefined,
+        program: isProgType(type) ? defaultProgram(type) : undefined,
       },
     ])
     setSelected(id)
@@ -329,26 +240,40 @@ export function LogicLabPage() {
 
   const startRun = () => {
     setRunning(true)
-    setRunLayer(0)
+    setRunStage(0)
   }
 
   const selectedNode = nodes.find((n) => n.id === selected)
   const wireLive = (fromId: string, fromPort: number) => values[outKey(fromId, fromPort)]
 
+  const updateProgram = (nodeId: string, mutator: (prog: NonNullable<LogicNode['program']>) => void) => {
+    setNodes((prev) =>
+      prev.map((n) => {
+        if (n.id !== nodeId || !isProgType(n.type)) return n
+        const program = { ...(ensureProgram(n) ?? defaultProgram(n.type)) }
+        if (program.mem) program.mem = [...program.mem]
+        if (program.andTerms) program.andTerms = [...program.andTerms]
+        if (program.orMask) program.orMask = [...program.orMask]
+        mutator(program)
+        return { ...n, program }
+      }),
+    )
+  }
+
   return (
     <div className="page" style={{ width: 'min(1200px, calc(100% - 2rem))' }}>
       <section className="hero" style={{ paddingBottom: '0.75rem' }}>
-        <div className="kicker">Mini computer · ANSI logic + MSI</div>
+        <div className="kicker">Mini computer · gates + MSI + programmable</div>
         <h1>
           Wire a machine.
           <br />
-          <em>Run the signals.</em>
+          <em>Watch delay unfold.</em>
         </h1>
         <p>
-          Gates, half/full adders & subtractors, MUX, DEMUX, comparator. Wire Cout→Cin or Bout→Bin to
-          chain stages. Or open the{' '}
-          <Link to="/adders" style={{ color: 'var(--copper)' }}>
-            Adders / subtractors trainer
+          ROM, PROM, PLA, PAL, LUT join the lab. Run steps through propagation delay with a live
+          explanation of each stage. Compare fabrics on the{' '}
+          <Link to="/prog" style={{ color: 'var(--copper)' }}>
+            Programmable logic trainer
           </Link>
           .
         </p>
@@ -379,17 +304,17 @@ export function LogicLabPage() {
             onClick={() => {
               if (running) {
                 setRunning(false)
-                setRunLayer(-1)
+                setRunStage(-1)
               } else startRun()
             }}
           >
-            {running ? 'Stop' : 'Run logic'}
+            {running ? 'Stop' : 'Run with delay'}
           </button>
           <div className="field" style={{ flex: '1 1 200px', minWidth: 160 }}>
-            <label>Step delay: {delayMs} ms</label>
+            <label>Stage delay: {delayMs} ms</label>
             <input
               type="range"
-              min={100}
+              min={150}
               max={2000}
               step={50}
               value={delayMs}
@@ -397,9 +322,9 @@ export function LogicLabPage() {
             />
           </div>
           {pending && <span className="hint">Wiring… click an input stub</span>}
-          {running && (
+          {running && currentStage && (
             <span className="hint">
-              Layer {Math.min(runLayer + 1, layers.length)} / {layers.length}
+              Stage {runStage + 1}/{stages.length} · {currentStage.tNs} ns path
             </span>
           )}
         </div>
@@ -415,6 +340,16 @@ export function LogicLabPage() {
         </div>
       </div>
 
+      {currentStage && (
+        <div className="panel sim-explain" style={{ marginBottom: '0.85rem' }}>
+          <div className="kicker">Simulation · delay + explanation</div>
+          <h2 className="step-title" style={{ marginTop: '0.35rem' }}>
+            {currentStage.title}
+          </h2>
+          <pre className="explain-log">{currentStage.body}</pre>
+        </div>
+      )}
+
       <div className="lab-shell">
         <aside className="panel palette">
           {PALETTE_GROUPS.map((group) => (
@@ -425,7 +360,9 @@ export function LogicLabPage() {
                   <GateSymbol type={t} mini />
                   <span>
                     {GATE_META[t].label}
-                    <small>{GATE_META[t].blurb}</small>
+                    <small>
+                      {GATE_META[t].blurb} · {gateDelayNs(t)} ns
+                    </small>
                   </span>
                 </button>
               ))}
@@ -471,6 +408,7 @@ export function LogicLabPage() {
             const live = primaryOut(values, n.id)
             const size = gateSize(n.type)
             const revealed = !running || activeIds.has(n.id)
+            const hotNow = running && currentStage?.nodeIds.includes(n.id)
             return (
               <div
                 key={n.id}
@@ -481,8 +419,9 @@ export function LogicLabPage() {
                   width: size.w,
                   height: size.h,
                   opacity: revealed ? 1 : 0.35,
-                  filter:
-                    running && activeIds.has(n.id)
+                  filter: hotNow
+                    ? 'drop-shadow(0 0 14px rgba(232,184,74,0.55))'
+                    : running && activeIds.has(n.id)
                       ? 'drop-shadow(0 0 12px rgba(62,207,154,0.45))'
                       : undefined,
                 }}
@@ -573,7 +512,9 @@ export function LogicLabPage() {
                 <GateSymbol type={selectedNode.type} mini selected />
                 <span>
                   {GATE_META[selectedNode.type].label}
-                  <small>{GATE_META[selectedNode.type].blurb}</small>
+                  <small>
+                    {GATE_META[selectedNode.type].blurb} · delay {gateDelayNs(selectedNode.type)} ns
+                  </small>
                 </span>
               </div>
               <div className="hint" style={{ marginTop: '0.5rem' }}>
@@ -601,6 +542,102 @@ export function LogicLabPage() {
                   </div>
                 )}
               </div>
+
+              {isProgType(selectedNode.type) && (
+                <div className="prog-editor">
+                  <div className="kicker">Program / fuses</div>
+                  {(selectedNode.type === 'ROM' || selectedNode.type === 'PROM') && (
+                    <div className="hint">
+                      {(ensureProgram(selectedNode)?.mem ?? []).map((word, addr) => (
+                        <div key={addr} style={{ marginTop: 6 }}>
+                          @{addr}{' '}
+                          {[0, 1].map((bit) => (
+                            <button
+                              key={bit}
+                              type="button"
+                              className={`btn ${word & (1 << bit) ? 'primary' : ''}`}
+                              style={{ marginLeft: 4, padding: '0.2rem 0.45rem' }}
+                              onClick={() =>
+                                updateProgram(selectedNode.id, (p) => {
+                                  const mem = p.mem ?? [0, 0, 0, 0]
+                                  mem[addr] = mem[addr] ^ (1 << bit)
+                                  p.mem = mem
+                                })
+                              }
+                            >
+                              D{bit}
+                            </button>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {selectedNode.type === 'LUT2' && (
+                    <div className="hint" style={{ marginTop: 6 }}>
+                      Truth bits (addr 0–3):
+                      <div className="row" style={{ marginTop: 6 }}>
+                        {[0, 1, 2, 3].map((addr) => {
+                          const tt = ensureProgram(selectedNode)?.mem?.[0] ?? 0
+                          const on = ((tt >> addr) & 1) === 1
+                          return (
+                            <button
+                              key={addr}
+                              type="button"
+                              className={`btn ${on ? 'primary' : ''}`}
+                              onClick={() =>
+                                updateProgram(selectedNode.id, (p) => {
+                                  const cur = p.mem?.[0] ?? 0
+                                  p.mem = [cur ^ (1 << addr)]
+                                })
+                              }
+                            >
+                              {addr}:{on ? 1 : 0}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {(selectedNode.type === 'PLA' || selectedNode.type === 'PAL') && (
+                    <div className="hint" style={{ marginTop: 6 }}>
+                      AND terms:
+                      {(ensureProgram(selectedNode)?.andTerms ?? []).map((t, i) => (
+                        <div key={i} style={{ marginTop: 4 }}>
+                          T{i} = {termLabel(t)}
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ marginLeft: 6, padding: '0.15rem 0.4rem' }}
+                            onClick={() =>
+                              updateProgram(selectedNode.id, (p) => {
+                                const terms = p.andTerms ?? [0, 0, 0, 0]
+                                // cycle common patterns
+                                const cycle = [0, 0b0001, 0b0010, 0b0100, 0b1000, 0b0101, 0b0110, 0b1001, 0b1010]
+                                const idx = cycle.indexOf(terms[i])
+                                terms[i] = cycle[(idx + 1) % cycle.length]
+                                p.andTerms = terms
+                              })
+                            }
+                          >
+                            cycle
+                          </button>
+                        </div>
+                      ))}
+                      {selectedNode.type === 'PLA' && (
+                        <p style={{ marginTop: 8 }}>
+                          OR masks Y0=
+                          {`0b${(ensureProgram(selectedNode)?.orMask?.[0] ?? 0).toString(2)}`} Y1=
+                          {`0b${(ensureProgram(selectedNode)?.orMask?.[1] ?? 0).toString(2)}`}
+                        </p>
+                      )}
+                      {selectedNode.type === 'PAL' && (
+                        <p style={{ marginTop: 8 }}>OR plane fixed: Y0=T0∨T1, Y1=T2∨T3</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 className="btn"
@@ -617,7 +654,8 @@ export function LogicLabPage() {
             </>
           ) : (
             <p className="hint">
-              Wire tool: output stub → input stub. Multi-pin blocks (adders, MUX…) have labeled ports.
+              Select a programmable block to edit fuses. Run with delay walks each layer and explains
+              what settled.
             </p>
           )}
           <button
